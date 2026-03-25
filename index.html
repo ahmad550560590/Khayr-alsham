@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خير الشام - Elite POS (Architectural V20)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-burgundy: #4a0404;
+            --accent-burgundy: #800020;
+            --gold-light: #d4af37;
+            --bg-dark: #121212;
+            --glass-white: rgba(255, 255, 255, 0.05);
+            --arch-grid-line: #dcdcdc; /* لون خطوط الطباعة النحيفة */
+        }
+
+        /* دعم شاشات العرض بدقة 4K */
+        html { font-size: 16px; scroll-behavior: smooth; }
+        @media (min-width: 1920px) { html { font-size: 20px; } }
+        @media (min-width: 2560px) { html { font-size: 24px; } }
+
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
+        body { background: var(--bg-dark); color: #e0e0e0; display: flex; height: 100vh; overflow: hidden; }
+
+        /* ================= الواجهة الجانبية ================= */
+        .sidebar { width: 18rem; background: #0a0a0a; display: flex; flex-direction: column; border-left: 1px solid var(--glass-white); z-index: 10; }
+        .logo-container { padding: 2rem 1rem; text-align: center; background: linear-gradient(145deg, #2a0202, #4a0404); border-bottom: 2px solid var(--gold-light); }
+        .logo-3d { font-size: 2rem; font-weight: 900; color: var(--gold-light); text-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+        
+        .nav-link { padding: 1.2rem; margin: 0.5rem 1rem; border-radius: 0.8rem; cursor: pointer; color: #888; display: flex; align-items: center; gap: 1rem; transition: 0.3s; font-size: 1.1rem; }
+        .nav-link:hover, .nav-link.active { background: linear-gradient(90deg, var(--accent-burgundy), transparent); color: white; transform: translateX(-5px); }
+
+        /* ================= المحتوى الرئيسي ================= */
+        .main-content { flex: 1; padding: 2rem; overflow-y: auto; background: radial-gradient(circle at top, #1e1e1e, #0a0a0a); }
+        .tab-panel { display: none; animation: fadeIn 0.3s ease; }
+        .tab-panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ================= العناصر ================= */
+        .card-elite { background: var(--glass-white); border: 1px solid rgba(255,255,255,0.08); border-radius: 1rem; padding: 1.5rem; margin-bottom: 1.5rem; backdrop-filter: blur(10px); }
+        .input-elite { background: #1a1a1a; border: 1px solid #333; padding: 1rem; border-radius: 0.5rem; color: white; width: 100%; outline: none; transition: 0.3s; font-size: 1rem;}
+        .input-elite:focus { border-color: var(--gold-light); }
+        
+        .btn-elite { padding: 0.8rem 1.5rem; border-radius: 0.5rem; cursor: pointer; font-weight: bold; border: none; font-size: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; transition: 0.2s; }
+        .btn-burgundy { background: var(--accent-burgundy); color: white; }
+        .btn-burgundy:hover { background: #a00028; }
+
+        /* ================= الجداول ================= */
+        .elite-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        .elite-table th { color: var(--gold-light); padding: 1rem; border-bottom: 1px solid #333; text-align: right; }
+        .elite-table td { padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: right; }
+        .qty-input { width: 80px; background: #222; border: 1px solid #444; color: white; padding: 0.5rem; border-radius: 5px; text-align: center; }
+
+        /* ================= المودال (النوافذ المنبثقة) ================= */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: #1a1a1a; padding: 2rem; border-radius: 1rem; width: 400px; border: 1px solid var(--accent-burgundy); }
+
+        /* ================= تنسيق الطباعة (أ1: الشبكة المعمارية لـ 30 سطر) ================= */
+        #print-area { display: none; }
+        @media print {
+            @page { size: A4 portrait; margin: 0; }
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            
+            #print-area {
+                display: block !important; position: absolute; top: 0; left: 0; 
+                width: 210mm; min-height: 297mm; padding: 15mm;
+                background: white !important; color: #000;
+                font-family: 'Cairo', sans-serif;
+                -webkit-print-color-adjust: exact;
+            }
+            
+            /* ترويسة مدمجة */
+            .p-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid var(--arch-grid-line); padding-bottom: 10px; margin-bottom: 10px; }
+            .p-logo-oval { background: #7d0a1a !important; padding: 5px 30px; border-radius: 50px; border: 2px solid #b39156 !important; text-align: center; display: inline-block; }
+            .p-logo-oval h1 { color: white !important; font-size: 26px; margin: 0; line-height: 1; font-weight: 900; }
+            .p-logo-oval span { color: white !important; font-size: 10px; display: block; letter-spacing: 1px; }
+            
+            .p-meta { font-size: 13px; line-height: 1.6; text-align: left; }
+            .p-meta b { color: #7d0a1a !important; }
+
+            /* جدول معماري دقيق (مقاسات تتسع لـ 30 سطر) */
+            .p-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+            .p-table th { background: #fdfdfd !important; border: 1px solid var(--arch-grid-line) !important; padding: 4px; font-size: 13px; font-weight: bold; text-align: center; }
+            
+            /* تقليل الـ Padding هنا هو سر استيعاب 30 سطر في صفحة واحدة */
+            .p-table td { border: 1px solid var(--arch-grid-line) !important; padding: 3px 5px; font-size: 12px; text-align: center; font-weight: 600; height: 20px; }
+            .p-table tr:nth-child(even) td { background: #fafafa !important; }
+
+            /* الإجمالي والتذييل */
+            .p-total-box { margin-top: 10px; padding: 8px 15px; border: 1px solid var(--arch-grid-line); display: flex; justify-content: space-between; align-items: center; background: #fdfdfd !important; }
+            .p-total-amount { font-size: 22px; font-weight: 900; color: #7d0a1a !important; }
+            
+            .p-footer { text-align: center; margin-top: 15px; border-top: 1px solid #b39156 !important; padding-top: 10px; }
+            .p-slogan { font-size: 18px; font-weight: bold; color: #7d0a1a !important; margin-top: 3px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar no-print">
+        <div class="logo-container">
+            <div class="logo-3d">خير الشام</div>
+            <div style="color: var(--gold-light); font-size: 0.8rem; margin-top: 5px;">نظام إدارة المبيعات</div>
+        </div>
+        <div class="nav-link active" onclick="showTab('pos', this)"><i class="fas fa-shopping-cart"></i> نافذة البيع</div>
+        <div class="nav-link" onclick="showTab('stock', this)"><i class="fas fa-boxes"></i> إدارة المخزون</div>
+        <div class="nav-link" onclick="showTab('history', this)"><i class="fas fa-history"></i> سجل الفواتير</div>
+        
+        <div style="margin-top: auto; padding: 1.5rem; text-align: center;">
+            <div id="clock" style="font-size: 1.8rem; font-weight: 900; color: var(--accent-burgundy);"></div>
+            <div id="date" style="font-size: 0.9rem; color: #888;"></div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="pos-tab" class="tab-panel active">
+            <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                <input type="text" id="cust-name" class="input-elite" placeholder="اسم العميل (اختياري)" style="flex: 1;">
+                <div style="flex: 2; position: relative;">
+                    <input type="text" id="pos-search" class="input-elite" placeholder="ابحث بالاسم أو الكود..." oninput="searchItems(this.value)">
+                    <div id="results" style="position: absolute; top: 100%; left: 0; right: 0; background: #222; border-radius: 0.5rem; z-index: 100; max-height: 250px; overflow-y: auto; display: none; box-shadow: 0 5px 15px rgba(0,0,0,0.5); margin-top: 5px;"></div>
+                </div>
+            </div>
+
+            <div class="card-elite">
+                <div style="min-height: 300px; max-height: 50vh; overflow-y: auto;">
+                    <table class="elite-table">
+                        <thead>
+                            <tr>
+                                <th>المادة</th>
+                                <th style="text-align: center;">السعر (€)</th>
+                                <th style="text-align: center;">الكمية</th>
+                                <th style="text-align: center;">الإجمالي</th>
+                                <th style="text-align: center;">إزالة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cart-list"></tbody>
+                    </table>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #333;">
+                    <div style="font-size: 2.5rem; font-weight: 900;">المجموع: <span id="cart-total" style="color: var(--gold-light);">0.00</span> €</div>
+                    <button class="btn-elite btn-burgundy" style="padding: 1rem 3rem; font-size: 1.2rem;" onclick="checkout()">
+                        <i class="fas fa-print"></i> اعتماد وطباعة
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="stock-tab" class="tab-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 style="font-size: 1.8rem;">إدارة المخزون</h2>
+                <button class="btn-elite btn-burgundy" onclick="document.getElementById('stock-modal').style.display='flex'"><i class="fas fa-plus"></i> إضافة صنف جديد</button>
+            </div>
+            <div class="card-elite" style="max-height: 70vh; overflow-y: auto;">
+                <table class="elite-table">
+                    <thead><tr><th>الرمز</th><th>اسم المادة</th><th style="text-align: center;">السعر (€)</th><th style="text-align: center;">حذف</th></tr></thead>
+                    <tbody id="stock-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="history-tab" class="tab-panel">
+            <h2 style="font-size: 1.8rem; margin-bottom: 1.5rem;">سجل المبيعات</h2>
+            <div id="history-list"></div>
+        </div>
+
+    </div>
+
+    <div class="modal-overlay" id="stock-modal">
+        <div class="modal-content">
+            <h3 style="color: var(--gold-light); margin-bottom: 1.5rem; font-size: 1.3rem;">إضافة صنف للمخزون</h3>
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <input type="text" id="new-code" class="input-elite" placeholder="رمز المادة (اختياري)">
+                <input type="text" id="new-name" class="input-elite" placeholder="اسم المادة">
+                <input type="number" id="new-price" class="input-elite" placeholder="السعر" step="0.01">
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button class="btn-elite btn-burgundy" style="flex: 1; justify-content: center;" onclick="addStockItem()">حفظ</button>
+                    <button class="btn-elite" style="flex: 1; justify-content: center; background: #444; color: white;" onclick="document.getElementById('stock-modal').style.display='none'">إلغاء</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="print-area">
+        <div class="p-header">
+            <div style="text-align: right;">
+                <div class="p-logo-oval">
+                    <h1>خير الشام</h1>
+                    <span>KHAIR AL CHAM</span>
+                </div>
+                <div style="font-size: 12px; margin-top: 8px; font-weight: bold; color: #444;">لتجارة المواد الغذائية والخضروات الفاخرة</div>
+            </div>
+            <div class="p-meta">
+                <div>فاتورة رقم: <b id="p-id"></b></div>
+                <div>التاريخ: <b id="p-date"></b></div>
+                <div>العميل: <b id="p-cust"></b></div>
+            </div>
+        </div>
+        
+        <table class="p-table">
+            <thead>
+                <tr>
+                    <th style="width: 50%; text-align: right;">المادة</th>
+                    <th>السعر</th>
+                    <th>الكمية</th>
+                    <th>المجموع</th>
+                </tr>
+            </thead>
+            <tbody id="p-list"></tbody>
+        </table>
+        
+        <div class="p-total-box">
+            <div style="font-size: 16px; font-weight: bold;">. المبلغ الإجمالي</div>
+            <div class="p-total-amount" id="p-total"></div>
+        </div>
+        
+        <div class="p-footer">
+            <div style="font-size: 14px; margin-bottom: 2px;">شكراً لثقتكم بنا</div>
+            <div class="p-slogan">معه.. نجاهد لخدمتكم</div>
+        </div>
+    </div>
+
+    <script>
+        // 1. قاعدة البيانات (جميع الأصناف)
+        const masterItems = [
+            {c:"1009", n:"اناناس", p:1.50}, {c:"1015", n:"موز", p:1.20}, {c:"1016", n:"عنب ابيض 4.5 كغ", p:8.50},
+            {c:"1024", n:"تفاح اصفر غولدن 15 كغ", p:15.00}, {c:"1027", n:"عنب اسود", p:2.50}, {c:"1037", n:"عنب مشكل 3", p:3.50},
+            {c:"1038", n:"عنب علب 500 غ", p:2.00}, {c:"1062", n:"كيوي 10 كغ", p:10.00}, {c:"1076", n:"افوكادو فرط 10 كغ", p:18.00},
+            {c:"1078", n:"منغا اصفر برازيلي 18 حبة", p:22.00}, {c:"1083", n:"رمان سوري 5 كغ", p:7.50}, {c:"1085", n:"تفاح احمر كغ10", p:11.00},
+            {c:"1086", n:"تفاح احمر كغ8", p:11.00}, {c:"1093", n:"شمام اخضر 13 كغ", p:10.00}, {c:"1103", n:"كرات جوز هند", p:1.00},
+            {c:"1104", n:"مانغو اخضر", p:2.50}, {c:"1106", n:"بطيخ صندوق 16 كغ", p:14.00}, {c:"1107", n:"عنب مشكل ابيض و احمر علب", p:2.00},
+            {c:"2008", n:"خيار مطاعم", p:1.00}, {c:"2009", n:"باذنجان محاشي سوري كغ5", p:6.00}, {c:"2025", n:"خيار 5 كغ", p:4.50},
+            {c:"2030", n:"بندورة راما", p:1.50}, {c:"2062", n:"كوسا سوري كغ5", p:7.00}, {c:"2102", n:"خيار مطاعم 4.2 كغ", p:4.00},
+            {c:"2103", n:"ملفوف ابيض مطاعم 15 كغ", p:10.00}, {c:"2104", n:"ملفوف احمر 15 كغ", p:12.00}, {c:"2111", n:"فليفلة رفيعة سورية 5.2 كغ", p:8.00},
+            {c:"2113", n:"بندورة سورية 6 كغ", p:9.00}, {c:"2114", n:"فول اخضر سوري 5 كغ", p:6.00}, {c:"2115", n:"زهرة 6 كغ", p:7.00},
+            {c:"2119", n:"بندورة صندوق خشب 8 كغ", p:10.00}, {c:"2126", n:"ملفوف سوري 10 كغ", p:8.00}, {c:"2127", n:"فليفلة رفيعة حدة سورية 4 كغ", p:6.50},
+            {c:"2130", n:"خس سوري 5 كغ", p:5.50}, {c:"2131", n:"كوسا سوري صندوق اسود 4 كغ", p:6.50}, {c:"2135", n:"بندورة كرزية 500 غ", p:2.00},
+            {c:"2137", n:"بندورة خشب", p:1.50}, {c:"3003", n:"جزر 5 كغ", p:4.00}, {c:"3007", n:"بطاطا كغ 82.5", p:16.00},
+            {c:"3009", n:"بطاطا مالحة سورية 9 كغ", p:10.00}, {c:"3011", n:"ثوم جرابات", p:1.50}, {c:"3019", n:"بصل كبير مطاعم 25 كغ", p:18.00},
+            {c:"3021", n:"بطاطا مالحة سورية وكغ", p:1.50}, {c:"3023", n:"بطاطا كغ5", p:4.50}, {c:"3026", n:"فجل سوري 5 كغ", p:5.50},
+            {c:"3029", n:"شوندر سوري 5 كغ", p:6.00}, {c:"3030", n:"لفت سوري 5 كغ", p:6.00}, {c:"3031", n:"بصل 5 كغ", p:4.50},
+            {c:"3032", n:"شوندر احمر سوري 5 كغ", p:6.00}, {c:"3033", n:"فجل ايطالي", p:1.20}, {c:"3034", n:"جزر فرط كغ12.5", p:8.00},
+            {c:"3035", n:"بصل احمر كغ10", p:9.00}, {c:"3036", n:"ثوم جرابات صيني", p:2.00}, {c:"4018", n:"مندرين ورق 10.5 كغ", p:14.00},
+            {c:"4020", n:"برتقال 10 كغ", p:12.00}, {c:"4021", n:"ليمون 10 كغ", p:13.00}, {c:"5003", n:"بقدونس", p:0.50},
+            {c:"5004", n:"كزبرة خضراء", p:0.50}, {c:"5009", n:"بقلة", p:0.60}, {c:"5012", n:"خبيزة", p:0.80},
+            {c:"5017", n:"خس روماني", p:1.20}, {c:"5019", n:"سلق", p:0.70}, {c:"5027", n:"خس احمر مطاعم", p:1.20},
+            {c:"6003", n:"تمر مجهول 5 كغ", p:35.00}, {c:"6006", n:"تمر تونسي كغ 12", p:24.00}, {c:"6008", n:"تمر 12 كغ", p:22.00},
+            {c:"6011", n:"تمر 5 كغ تونسي", p:12.00}, {c:"6012", n:"12900 تمر مجهول", p:45.00}, {c:"6013", n:"12750 تمر مجهول", p:42.00},
+            {c:"6014", n:"تمر مجهول 1 كغ", p:8.00}, {c:"6015", n:"تمر مجهول برتقالي 1 كغ", p:8.50}, {c:"8003", n:"شرائح مانغو 2.5 كغ", p:18.00},
+            {c:"8004", n:"شرائخ بابايا 3 كغ", p:22.00}, {c:"8005", n:"شرائح اناناس 3 كغ", p:20.00}, {c:"9001", n:"صندوق سلات", p:2.00},
+            {c:"9004", n:"كياس رول", p:1.50}, {c:"9005", n:"كياس وسط 2000 كيس", p:15.00}, {c:"9006", n:"كياس كبير 1000 كيس", p:18.00},
+            {c:"9007", n:"بسكوت فريندي", p:1.00}
+        ];
+
+        // 2. إدارة البيانات
+        let stock = JSON.parse(localStorage.getItem('kh_stock_v2')) || masterItems;
+        let history = JSON.parse(localStorage.getItem('kh_hist_v2')) || [];
+        let cart = [];
+
+        // 3. التنقل بين الشاشات
+        function showTab(t, el) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.getElementById(t + '-tab').classList.add('active');
+            el.classList.add('active');
+            if(t === 'stock') renderStock();
+            if(t === 'history') renderHistory();
+        }
+
+        // 4. نظام البيع (POS)
+        function searchItems(q) {
+            const res = document.getElementById('results');
+            if(!q) { res.style.display='none'; return; }
+            const filtered = stock.filter(i => i.n.includes(q) || (i.c && i.c.includes(q)));
+            res.innerHTML = filtered.map(i => `
+                <div style="padding: 12px 15px; border-bottom: 1px solid #333; cursor: pointer; display: flex; justify-content: space-between;" onclick='addToCart(${JSON.stringify(i)})'>
+                    <span>${i.n}</span> <span style="color: var(--gold-light);">${i.p} €</span>
+                </div>
+            `).join('');
+            res.style.display = 'block';
+        }
+
+        function addToCart(item) {
+            const exists = cart.find(c => c.n === item.n);
+            if(exists) exists.qty++; else cart.push({...item, qty:1});
+            document.getElementById('pos-search').value = '';
+            document.getElementById('results').style.display = 'none';
+            renderCart();
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cart-list');
+            list.innerHTML = cart.map((i, idx) => `
+                <tr>
+                    <td>${i.n}</td>
+                    <td style="text-align: center;"><input type="number" step="0.01" value="${i.p}" class="qty-input" onchange="updateCart(${idx}, 'p', this.value)"></td>
+                    <td style="text-align: center;"><input type="number" value="${i.qty}" class="qty-input" onchange="updateCart(${idx}, 'qty', this.value)"></td>
+                    <td style="text-align: center; font-weight: bold;">${(i.p * i.qty).toFixed(2)}</td>
+                    <td style="text-align: center;"><button onclick="cart.splice(${idx},1);renderCart()" style="background:none; border:none; color:#ff4d4d; cursor:pointer; font-size:1.2rem;"><i class="fas fa-trash-alt"></i></button></td>
+                </tr>
+            `).join('');
+            document.getElementById('cart-total').innerText = cart.reduce((s,i) => s + (i.p * i.qty), 0).toFixed(2);
+        }
+
+        function updateCart(idx, field, val) {
+            cart[idx][field] = parseFloat(val) || 0;
+            renderCart();
+        }
+
+        // 5. الطباعة والاعتماد
+        function checkout() {
+            if(cart.length === 0) return alert("السلة فارغة!");
+            
+            const inv = {
+                id: Math.floor(1000 + Math.random() * 9000),
+                date: new Date().toLocaleDateString('ar-EG') + " م",
+                cust: document.getElementById('cust-name').value || "عميل نقدي",
+                items: [...cart],
+                total: cart.reduce((s,i) => s + (i.p * i.qty), 0).toFixed(2)
+            };
+            
+            history.push(inv);
+            localStorage.setItem('kh_hist_v2', JSON.stringify(history));
+            printInvoice(inv);
+            
+            cart = [];
+            document.getElementById('cust-name').value = '';
+            renderCart();
+        }
+
+        function printInvoice(inv) {
+            document.getElementById('p-id').innerText = "#" + inv.id;
+            document.getElementById('p-date').innerText = inv.date;
+            document.getElementById('p-cust').innerText = inv.cust;
+            document.getElementById('p-total').innerText = inv.total + " €";
+            
+            // ملء الجدول بالأصناف
+            let rows = inv.items.map(i => `
+                <tr>
+                    <td style="text-align: right;">${i.n}</td>
+                    <td>${i.p.toFixed(2)}</td>
+                    <td>${i.qty}</td>
+                    <td>${(i.p * i.qty).toFixed(2)}</td>
+                </tr>
+            `).join('');
+            
+            document.getElementById('p-list').innerHTML = rows;
+            window.print();
+        }
+
+        // 6. إدارة المخزون
+        function renderStock() {
+            const list = document.getElementById('stock-list');
+            list.innerHTML = stock.map((i, idx) => `
+                <tr>
+                    <td>${i.c || '---'}</td>
+                    <td>${i.n}</td>
+                    <td style="text-align: center; color: var(--gold-light); font-weight: bold;">${i.p} €</td>
+                    <td style="text-align: center;"><button onclick="deleteStock(${idx})" style="background:none; border:none; color:#ff4d4d; cursor:pointer;"><i class="fas fa-trash"></i></button></td>
+                </tr>
+            `).join('');
+        }
+
+        function addStockItem() {
+            const code = document.getElementById('new-code').value;
+            const name = document.getElementById('new-name').value;
+            const price = parseFloat(document.getElementById('new-price').value);
+            
+            if(!name || isNaN(price)) return alert("الرجاء إدخال الاسم والسعر بشكل صحيح");
+            
+            stock.unshift({ c: code, n: name, p: price });
+            localStorage.setItem('kh_stock_v2', JSON.stringify(stock));
+            
+            document.getElementById('new-code').value = '';
+            document.getElementById('new-name').value = '';
+            document.getElementById('new-price').value = '';
+            document.getElementById('stock-modal').style.display = 'none';
+            renderStock();
+        }
+
+        function deleteStock(idx) {
+            if(confirm("هل أنت متأكد من حذف هذا الصنف؟")) {
+                stock.splice(idx, 1);
+                localStorage.setItem('kh_stock_v2', JSON.stringify(stock));
+                renderStock();
+            }
+        }
+
+        // 7. السجل
+        function renderHistory() {
+            const hList = document.getElementById('history-list');
+            hList.innerHTML = [...history].reverse().map(h => `
+                <div class="card-elite" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem;">
+                    <div><b style="color: var(--gold-light); font-size: 1.2rem;">#${h.id}</b> <span style="margin: 0 10px; color: #666;">|</span> ${h.cust}</div>
+                    <div style="font-size: 1.2rem; font-weight: bold;">${h.total} €</div>
+                    <div style="color: #888;">${h.date}</div>
+                    <button onclick='printInvoice(${JSON.stringify(h)})' class="btn-elite btn-burgundy"><i class="fas fa-print"></i> طباعة</button>
+                </div>
+            `).join('');
+        }
+
+        // ساعة النظام
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('ar-EG', { hour12: false });
+            document.getElementById('date').innerText = now.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        }, 1000);
+    </script>
+</body>
+</html>
